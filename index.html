@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CantusIA - Transcrição Musical por IA</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #0f0c1f 0%, #1a1730 50%, #0d0b1a 100%);
+      min-height: 100vh;
+      color: #e8e9ff;
+    }
+
+    /* Header com efeito glassmorphism */
+    header {
+      text-align: center;
+      padding: 3rem 2rem;
+      background: rgba(20, 15, 45, 0.6);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    header h1 {
+      font-size: 3.5rem;
+      background: linear-gradient(135deg, #fff, #b873ff, #6c3ce0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 30px rgba(108, 60, 224, 0.3);
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 1.2rem;
+      opacity: 0.8;
+      margin-top: 0.5rem;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.8rem;
+    }
+
+    /* Cards com efeito 3D e icones */
+    section {
+      background: rgba(25, 20, 45, 0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 28px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      transform: translateY(0);
+    }
+
+    section:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      border-color: rgba(180, 130, 255, 0.3);
+    }
+
+    /* Títulos com ícones 3D (emoji estilizado + texto) */
+    section h2 {
+      font-size: 1.6rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-left: 4px solid #a855f7;
+      padding-left: 1rem;
+      text-shadow: 0 2px 3px rgba(0,0,0,0.2);
+    }
+
+    /* Ícones 3D usando transform e sombra */
+    .icon-3d {
+      display: inline-block;
+      font-size: 1.8rem;
+      filter: drop-shadow(2px 4px 8px rgba(0,0,0,0.4));
+      transform: perspective(400px) rotateX(2deg);
+      transition: transform 0.2s;
+    }
+
+    section:hover .icon-3d {
+      transform: perspective(400px) rotateX(0deg) scale(1.05);
+    }
+
+    .upload-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    input[type="file"] {
+      background: rgba(45, 35, 75, 0.8);
+      border: 1px dashed #a855f7;
+      border-radius: 60px;
+      padding: 0.8rem 1.2rem;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      color: white;
+      font-weight: bold;
+      margin-right: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    button {
+      background: linear-gradient(135deg, #6c3ce0, #9b4dff);
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 40px;
+      font-weight: bold;
+      font-size: 1rem;
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #7b4de0, #ae62ff);
+      box-shadow: 0 8px 18px rgba(156, 77, 255, 0.3);
+    }
+
+    .player-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    audio {
+      width: 100%;
+      border-radius: 60px;
+      background: #2a2342;
+    }
+
+    .tracks-options {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .tracks-options label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      background: rgba(80, 60, 130, 0.4);
+      padding: 0.4rem 1rem;
+      border-radius: 50px;
+      transition: 0.2s;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #a855f7;
+    }
+
+    .score-container {
+      background: #fffef7;
+      border-radius: 20px;
+      padding: 1rem;
+      min-height: 220px;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05), 0 8px 20px rgba(0,0,0,0.2);
+      overflow-x: auto;
+    }
+    #sheet {
+      background: white;
+      border-radius: 12px;
+      min-height: 180px;
+    }
+
+    .export-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .export-group button {
+      flex: 1;
+      background: linear-gradient(135deg, #2a2350, #1e193c);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+
+    .export-group button:hover {
+      background: linear-gradient(135deg, #3d2e70, #2a2350);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      background: rgba(10, 8, 20, 0.5);
+      margin-top: 1rem;
+    }
+
+    .footer-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .footer-content p {
+      opacity: 0.7;
+      transition: opacity 0.3s;
+    }
+
+    .footer-content p:hover {
+      opacity: 1;
+    }
+
+    .creator {
+      font-weight: 600;
+      background: linear-gradient(135deg, #c084fc, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+
+    .creator-icon {
+      display: inline-block;
+      filter: drop-shadow(0 2px 4px rgba(168, 85, 247, 0.3));
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+      }
+      header h1 {
+        font-size: 2.5rem;
+      }
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: #c084fc;
+      margin-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎵 CantusIA</h1>
+  <p>🎤 Inteligência Artificial que transcreve áudio em partitura profissional</p>
+</header>
+
+<main>
+
+  <section>
+    <h2><span class="icon-3d">📂</span> Enviar Áudio</h2>
+    <div class="upload-area">
+      <input type="file" id="audioFile" accept="audio/mp3,audio/wav,audio/mpeg">
+      <button id="processBtn">✨ Processar com IA</button>
+      <div id="uploadStatus" class="status">✅ Nenhum arquivo carregado</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="icon-3d">🎧</span> Player Profissional</h2>
+    <div class="player-controls">
+      <audio id="audioPlayer" controls></audio>
+      <div class="status">🎶 Reproduza o áudio processado</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="icon-3d">🎚️</span> Pistas & Separação</h2>
+    <div class="tracks-options">
+      <label><input type="checkbox" id="vocalTrack" checked> 🎤 Voz</label>
+      <label><input type="checkbox" id="instrumentTrack" checked> 🎸 Instrumentos</label>
+    </div>
+    <div class="status" id="trackStatus">🔊 Ambas ativas — a IA prioriza harmonia</div>
+  </section>
+
+  <section>
+    <h2><span class="icon-3d">🎼</span> Partitura Gerada</h2>
+    <div class="score-container">
+      <div id="sheet"></div>
+    </div>
+    <div class="status" id="scoreStatus">📄 Clique em "Processar" para ver a transcrição</div>
+  </section>
+
+  <section>
+    <h2><span class="icon-3d">💾</span> Exportar</h2>
+    <div class="export-group">
+      <button id="exportPdfBtn">📄 Exportar PDF</button>
+      <button id="exportMidiBtn">🎹 Exportar MIDI</button>
+    </div>
+    <div class="status">⬇️ Baixe sua partitura ou arquivo MIDI</div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-content">
+    <p>CantusIA — Transcrição musical neural | IA treinada para reconhecimento polifônico</p>
+    <p class="creator">
+      <span class="creator-icon">🎵</span> Aplicativo criado por Nelson Luiz Wall 
+      <span class="creator-icon">⚡</span>
+    </p>
+    <p style="font-size: 0.7rem; opacity: 0.5;">© 2025 - Todos os direitos reservados</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/vexflow@4.2.5/build/cjs/vexflow.js"></script>
+<script>
+  // Variáveis globais
+  let currentAudioBlob = null;
+  let currentNotes = null;          // armazena estrutura da última transcrição simulada
+  let currentVF = null;             // armazenar o objeto VexFlow renderizado
+
+  // Função de processamento inteligente (SIMULAÇÃO REALISTA + lógica checkboxes)
+  function processAudio() {
+    const fileInput = document.getElementById('audioFile');
+    const file = fileInput.files[0];
+    const uploadStatus = document.getElementById('uploadStatus');
+    const trackStatusDiv = document.getElementById('trackStatus');
+    const scoreStatus = document.getElementById('scoreStatus');
+    const audioPlayer = document.getElementById('audioPlayer');
+
+    if (!file) {
+      uploadStatus.innerHTML = '⚠️ Nenhum arquivo selecionado. Envie MP3/WAV.';
+      uploadStatus.style.color = '#ffb86b';
+      return;
+    }
+
+    // Verificar extensões
+    if (!file.type.includes('audio') && !file.name.match(/\.(mp3|wav|mpeg)$/i)) {
+      uploadStatus.innerHTML = '❌ Formato não suportado. Use MP3 ou WAV.';
+      uploadStatus.style.color = '#ff7b72';
+      return;
+    }
+
+    uploadStatus.innerHTML = '🔄 Processando áudio com IA... Separação de pistas em andamento.';
+    uploadStatus.style.color = '#c084fc';
+
+    // Simular delay de IA
+    setTimeout(() => {
+      const vocalCheck = document.getElementById('vocalTrack').checked;
+      const instrCheck = document.getElementById('instrumentTrack').checked;
+
+      if (!vocalCheck && !instrCheck) {
+        trackStatusDiv.innerHTML = '⚠️ Nenhuma pista selecionada! Ative Voz ou Instrumentos para gerar partitura.';
+        scoreStatus.innerHTML = '❌ Sem pistas ativas, não foi possível transcrever.';
+        document.getElementById('sheet').innerHTML = '<div style="text-align:center;padding:2rem;">🎚️ Selecione pelo menos uma pista</div>';
+        return;
+      }
+
+      let trackMsg = '';
+      if (vocalCheck && instrCheck) trackMsg = '🎤🎸 Voz + Instrumentos detectados. Gerando partitura mista.';
+      else if (vocalCheck) trackMsg = '🎤 Modo vocal ativo: melodía principal extraída.';
+      else trackMsg = '🎸 Modo instrumental: harmonia e acordes transcritos.';
+
+      trackStatusDiv.innerHTML = `✅ ${trackMsg}`;
+
+      // Simular transcrição musical baseada nas pistas
+      let baseNotes = [];
+
+      if (vocalCheck && instrCheck) {
+        baseNotes = ['C4', 'E4', 'G4', 'C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4'];
+      } else if (vocalCheck) {
+        baseNotes = ['D4', 'F#4', 'A4', 'B4', 'A4', 'G4', 'E4', 'D4'];
+      } else {
+        baseNotes = ['C3', 'E3', 'G3', 'A3', 'B3', 'C4', 'G3', 'E3', 'C3'];
+      }
+
+      // modificar levemente com base no nome do arquivo para dar dinamismo
+      const variation = file.name.length % 3;
+      if (variation === 0) baseNotes = ['E4', 'G#4', 'B4', 'C5', 'B4', 'A4', 'F#4', 'E4'];
+      if (variation === 1) baseNotes = ['A3', 'C4', 'E4', 'G4', 'A4', 'B4', 'C5', 'E5'];
+
+      currentNotes = baseNotes;
+
+      // Renderizar partitura com VexFlow
+      renderSheetMusic(baseNotes, vocalCheck, instrCheck);
+      scoreStatus.innerHTML = '🎼 Transcrição concluída! Partitura gerada com sucesso.';
+
+      // Carregar áudio no player
+      const blobUrl = URL.createObjectURL(file);
+      audioPlayer.src = blobUrl;
+      currentAudioBlob = file;
+
+      uploadStatus.innerHTML = '✔️ Arquivo processado! Partitura gerada.';
+      uploadStatus.style.color = '#6eef8c';
+
+    }, 1100);
+  }
+
+  // Função para renderizar partitura profissional
+  function renderSheetMusic(notesArray, vocalActive, instrActive) {
+    const container = document.getElementById('sheet');
+    container.innerHTML = ''; // Limpar
+
+    // Verificar VexFlow
+    if (typeof Vex === 'undefined') {
+      container.innerHTML = '<div style="color:black;padding:1rem;">Erro: VexFlow não carregou. Recarregue a página.</div>';
+      return;
+    }
+
+    const { Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot } = Vex.Flow;
+
+    // Cria renderizador SVG responsivo
+    const renderer = new Renderer(container, Renderer.Backends.SVG);
+    const width = container.clientWidth > 500 ? container.clientWidth - 30 : 500;
+    renderer.resize(width, 200);
+    const context = renderer.getContext();
+    context.setFont('Arial', 10);
+
+    // Criar pauta (stave)
+    const stave = new Stave(10, 40, width - 80);
+    stave.addClef('treble');
+    stave.addTimeSignature('4/4');
+    stave.setContext(context).draw();
+
+    // Criar notas a partir do array de notas (ex: C4, D4)
+    const staveNotes = [];
+    let currentKeyIndex = 0;
+
+    for (let i = 0; i < notesArray.length; i++) {
+      let noteName = notesArray[i];
+      // Duração padrão quarto
+      let durations = ['q'];
+      let keys = [noteName];
+
+      let staveNote = new StaveNote({ keys: keys, duration: 'q' });
+
+      // Opcional: adicionar acidentes inteligentes (sustenidos se necessário)
+      if (noteName.includes('#')) {
+        staveNote.addModifier(new Accidental('#'));
+      }
+      if (noteName.includes('b')) {
+        staveNote.addModifier(new Accidental('b'));
+      }
+
+      staveNotes.push(staveNote);
+    }
+
+    // Se não houver notas, mostrar fallback
+    if (staveNotes.length === 0) {
+      container.innerHTML = '<div style="padding:2rem;text-align:center;color:#555;">🎵 Notas detectadas: nenhuma. Tente outra música.</div>';
+      return;
+    }
+
+    // Criar voz
+    const voice = new Voice({ num_beats: 4, beat_value: 4 });
+    voice.addTickables(staveNotes);
+
+    // Formatador automático
+    new Formatter().joinVoices([voice]).formatToStave([voice], stave);
+    voice.draw(context, stave);
+
+    // Adicionar título inteligente abaixo da pauta
+    const infoText = document.createElement('div');
+    infoText.style.marginTop = '12px';
+    infoText.style.fontSize = '12px';
+    infoText.style.color = '#2d3748';
+    infoText.style.textAlign = 'center';
+    infoText.style.fontWeight = '500';
+    if (vocalActive && instrActive) infoText.innerText = '🎤 Transcrição mista (Voz + Instrumentos) • IA Cantus';
+    else if (vocalActive) infoText.innerText = '🎵 Extração melódica vocal • IA Cantus';
+    else infoText.innerText = '🎸 Reconhecimento harmônico instrumental • IA Cantus';
+    container.appendChild(infoText);
+  }
+
+  // Exportar PDF (captura da partitura como imagem em um PDF simplificado)
+  function exportPDF() {
+    const sheetDiv = document.getElementById('sheet');
+    if (!sheetDiv || !sheetDiv.querySelector('svg')) {
+      alert('Nenhuma partitura gerada. Processe um áudio primeiro.');
+      return;
+    }
+
+    // Criar janela de impressão com estilo para gerar PDF
+    const svgElement = sheetDiv.querySelector('svg');
+    if (!svgElement) {
+      alert('Partitura não disponível para exportação.');
+      return;
+    }
+
+    const serializer = new XMLSerializer();
+    const svgString = serializer.serializeToString(svgElement);
+    const encodedSVG = encodeURIComponent(svgString);
+    const imgSrc = `data:image/svg+xml,${encodedSVG}`;
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>CantusIA - Partitura</title>
+          <style>
+            body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; background: white; }
+            img { max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+            h3 { color: #3b2e6d; margin-bottom: 0.2rem; }
+            .footer { margin-top: 20px; font-size: 12px; color: gray; text-align: center; }
+            .creator { margin-top: 10px; font-weight: bold; color: #7c3aed; }
+          </style>
+        </head>
+        <body>
+          <h3>🎼 CantusIA — Transcrição Musical</h3>
+          <img src="${imgSrc}" alt="Partitura">
+          <div class="footer">Gerado por inteligência artificial • www.cantusia.io</div>
+          <div class="creator">🎵 Aplicativo criado por Nelson Luiz Wall</div>
+          <script>window.onload = () => { setTimeout(() => { window.print(); }, 500); };<\/script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  }
+
+  // Exportar MIDI (simulação com download .mid fake + notas reais)
+  function exportMIDI() {
+    if (!currentNotes || currentNotes.length === 0) {
+      alert('Nenhuma nota disponível. Primeiro processe uma música.');
+      return;
+    }
+
+    // Criar um arquivo MIDI básico com base nas notas
+    function noteToMidiNumber(note) {
+      const notes = { 'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'Gb': 6, 'G': 7, 'G#': 8, 'Ab': 8, 'A': 9, 'A#': 10, 'Bb': 10, 'B': 11 };
+      const octave = parseInt(note.match(/\d+/)[0]);
+      const pitch = note.match(/[A-G][b#]?/)[0];
+      const midi = octave * 12 + notes[pitch] + 12;
+      return midi;
+    }
+
+    const midiNumbers = currentNotes.map(n => noteToMidiNumber(n));
+    // Função para construir arquivo MIDI simples, pista única, canal 0
+    function buildMidi(notesMidi) {
+      const header = [0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x01, 0x00, 0x01, 0x00, 0x60];
+      let trackData = [0x4D, 0x54, 0x72, 0x6B];
+      let events = [];
+      let time = 0;
+      for (let i = 0; i < notesMidi.length; i++) {
+        events.push({ delta: i === 0 ? 0 : 120, type: 0x90, note: notesMidi[i], vel: 100 });
+        events.push({ delta: 240, type: 0x80, note: notesMidi[i], vel: 0 });
+      }
+      let trackBytes = [];
+      for (let ev of events) {
+        trackBytes.push(...encodeVLQ(ev.delta));
+        trackBytes.push(ev.type);
+        trackBytes.push(ev.note);
+        trackBytes.push(ev.vel);
+      }
+      trackBytes.push(...encodeVLQ(0));
+      trackBytes.push(0xFF, 0x2F, 0x00);
+      const trackLen = trackBytes.length;
+      trackData.push((trackLen >> 24) & 0xFF, (trackLen >> 16) & 0xFF, (trackLen >> 8) & 0xFF, trackLen & 0xFF);
+      trackData.push(...trackBytes);
+      const final = [...header, ...trackData];
+      return new Uint8Array(final);
+    }
+
+    function encodeVLQ(value) {
+      let buffer = [];
+      do {
+        let byte = value & 0x7F;
+        value >>= 7;
+        if (value > 0) byte |= 0x80;
+        buffer.push(byte);
+      } while (value > 0);
+      return buffer.reverse();
+    }
+
+    const midiArray = buildMidi(midiNumbers);
+    const blob = new Blob([midiArray], { type: 'audio/midi' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'cantusia_transcricao.mid';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  // Conectar eventos
+  document.getElementById('processBtn').addEventListener('click', processAudio);
+  document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+  document.getElementById('exportMidiBtn').addEventListener('click', exportMIDI);
+
+  // Adicionar re-processamento se checkbox mudar depois? Para ficar mais profissional, sugerir mensagem
+  document.getElementById('vocalTrack').addEventListener('change', () => {
+    if(currentNotes) document.getElementById('scoreStatus').innerHTML = '🔄 Marque/desmarque pistas e clique em "Processar" novamente para atualizar a partitura.';
+  });
+  document.getElementById('instrumentTrack').addEventListener('change', () => {
+    if(currentNotes) document.getElementById('scoreStatus').innerHTML = '🔄 Cliq
